@@ -47,6 +47,7 @@ class DeduplicationEngine(
     private val mutex = Mutex()
 
     suspend fun ingest(incoming: TransactionRecord): DedupResult = mutex.withLock {
+        require(incoming.transactionType != TransactionType.UNKNOWN) { "Cannot persist a transaction with unknown direction" }
         store.runInTransaction {
             // 1. Exact UTR match always merges (unless deleted, which store filters out)
             val incomingUtr = incoming.utr?.takeIf { it.isNotBlank() }

@@ -44,6 +44,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+        }
         release {
             val releaseSigning = signingConfigs.findByName("release")
             if (releaseSigning != null) {

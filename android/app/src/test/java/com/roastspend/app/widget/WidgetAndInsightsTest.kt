@@ -11,6 +11,7 @@ import com.roastspend.app.domain.parser.TransactionSource
 import com.roastspend.app.domain.parser.ParsedTransaction
 import com.roastspend.app.domain.parser.TransactionType
 import com.roastspend.app.ui.insights.InsightsCalculator
+import com.roastspend.app.ui.insights.estimateSavingsPaise
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After

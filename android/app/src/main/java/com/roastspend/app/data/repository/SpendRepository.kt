@@ -86,6 +86,7 @@ class SpendRepository(
             category = category,
             source = source,
             transactionStatus = TransactionStatus.NORMAL,
+            transactionType = TransactionType.DEBIT,
             utr = null,
             spentAtMs = spentAtMs
         )
@@ -161,6 +162,7 @@ class SpendRepository(
                     category = entity.category,
                     source = TransactionSource.valueOf(entity.source),
                     transactionStatus = TransactionStatus.valueOf(entity.transactionStatus),
+                    transactionType = TransactionType.valueOf(entity.transactionType),
                     utr = entity.utr,
                     spentAtMs = entity.spentAtMs,
                     updatedAtMs = entity.updatedAtMs,

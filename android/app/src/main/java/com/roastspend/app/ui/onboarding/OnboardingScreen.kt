@@ -74,10 +74,10 @@ fun OnboardingScreen(
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Privacy & Data Handling", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "• All transaction parsing happens locally on your phone.\n" +
-                        "• Only amount, category, masked merchant label, and timestamp are saved.\n" +
-                        "• Full SMS bodies, raw notification text, OTPs, account numbers, and phone numbers are NEVER logged or uploaded.\n" +
-                        "• PaisaPulse never requests Contacts or Call Logs, and works 100% offline.",
+                    "• Payment alerts are parsed on your phone. Transaction details are stored locally.\n" +
+                        "• If you configure cloud sync or link an account, transaction records and sync metadata are sent to the configured Supabase service. Records include amount, category, label, source, timing, and status fields.\n" +
+                        "• The transaction sync payload does not include raw notification or SMS text or UTR.\n" +
+                        "• UPI and bank SMS detection do not require cloud sync. Cloud backup and account features need a network connection.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }

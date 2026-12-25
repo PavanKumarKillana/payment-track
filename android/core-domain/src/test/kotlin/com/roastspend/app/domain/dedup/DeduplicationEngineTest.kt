@@ -7,6 +7,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 private class InMemoryTransactionStore : TransactionStore {
@@ -36,6 +37,15 @@ private class InMemoryTransactionStore : TransactionStore {
 }
 
 class DeduplicationEngineTest {
+
+    @Test
+    fun `unknown direction is rejected before store transaction and is not persisted`() = runBlocking {
+        val store = InMemoryTransactionStore()
+        val engine = DeduplicationEngine(store)
+        val unknown = tx(1000L, TransactionSource.NOTIFICATION, null, 1_734_528_000_000L, TransactionType.UNKNOWN)
+        assertThrows(IllegalArgumentException::class.java) { runBlocking { engine.ingest(unknown) } }
+        assertTrue(store.rows.isEmpty())
+    }
 
     @Test
     fun `merges notification vs notification across 2-minute boundary`() = runBlocking {

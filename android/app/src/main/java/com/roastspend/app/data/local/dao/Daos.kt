@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TransactionDao {
+    @Query("SELECT * FROM transactions WHERE deleted = 0 AND transactionStatus = 'NORMAL' AND transactionType = 'DEBIT' AND spentAtMs >= :startMs AND spentAtMs < :endMs ORDER BY spentAtMs DESC")
+    suspend fun getDebitTransactionsBetween(startMs: Long, endMs: Long): List<TransactionEntity>
+
     @Query(
         """
         SELECT * FROM transactions
