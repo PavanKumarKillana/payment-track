@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,13 +16,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +50,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
+import java.text.NumberFormat
 
 data class CategorySpend(
     val category: String,
@@ -49,13 +59,35 @@ data class CategorySpend(
 
 data class DailyBar(
     val dayLabel: String,
-    val totalPaise: Long
+    val totalPaise: Long,
+    val date: LocalDate
+)
+
+data class CategoryChange(
+    val category: String,
+    val currentPaise: Long,
+    val previousPaise: Long
+)
+
+data class TimeBucketSpend(
+    val bucket: String,
+    val displayLabel: String,
+    val timeRange: String,
+    val totalPaise: Long,
+    val count: Int
 )
 
 data class InsightsSummary(
     val total30DaysPaise: Long,
     val dailyBars: List<DailyBar>,
     val topCategories: List<CategorySpend>,
+    val timeBuckets: List<TimeBucketSpend>,
+    val peakSpendingBucket: TimeBucketSpend?,
+    val categoryChanges: List<CategoryChange>,
+    val todayTotalPaise: Long,
+    val last7DaysPaise: Long,
+    val previous7DaysPaise: Long,
+    val previous30DaysPaise: Long,
     val habits: List<DetectedHabit>,
     val recommendation: String,
     val extraSuggestions: List<String>
@@ -69,17 +101,30 @@ object InsightsCalculator {
         zoneId: ZoneId = ZoneId.systemDefault(),
         today: LocalDate = LocalDate.now(zoneId)
     ): InsightsSummary {
-        val active = transactions.filter { !it.deleted && it.transactionStatus == "NORMAL" }
-        val total30DaysPaise = active.sumOf { it.amountPaise }
-
-        val byDate = active.groupBy {
-            Instant.ofEpochMilli(it.spentAtMs).atZone(zoneId).toLocalDate()
+        val currentStart = today.minusDays(29)
+        val previousStart = today.minusDays(59)
+        val eligible = transactions.filter { tx ->
+            !tx.deleted &&
+                tx.transactionStatus == "NORMAL" &&
+                tx.transactionType == "DEBIT" &&
+                tx.amountPaise > 0L &&
+                !Instant.ofEpochMilli(tx.spentAtMs).atZone(zoneId).toLocalDate().isAfter(today)
         }
+        fun localDate(tx: TransactionEntity) = Instant.ofEpochMilli(tx.spentAtMs).atZone(zoneId).toLocalDate()
+        val active = eligible.filter { localDate(it) >= currentStart }
+        val previous = eligible.filter {
+            val d = localDate(it)
+            !d.isBefore(previousStart) && d.isBefore(currentStart)
+        }
+        val total30DaysPaise = active.sumOf { it.amountPaise }
+        val previous30DaysPaise = previous.sumOf { it.amountPaise }
+
+        val byDate = active.groupBy(::localDate)
         val dailyBars = (6 downTo 0).map { daysAgo ->
             val date = today.minusDays(daysAgo.toLong())
-            val label = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).take(3)
+            val label = "${date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).take(3)} ${date.dayOfMonth}"
             val total = byDate[date]?.sumOf { it.amountPaise } ?: 0L
-            DailyBar(label, total)
+            DailyBar(label, total, date)
         }
 
         val topCategories = active
@@ -88,7 +133,8 @@ object InsightsCalculator {
             .sortedByDescending { it.totalPaise }
             .take(3)
 
-        val records = active.map { e ->
+        val habitHistory = active.filter { localDate(it) >= today.minusDays(13) }
+        val records = habitHistory.map { e ->
             TransactionRecord(
                 clientTxId = e.clientTxId,
                 userId = e.userId,
@@ -125,28 +171,20 @@ object InsightsCalculator {
             }
             .sortedByDescending { it.avgAmountPaise * it.frequencyPerWeek }
 
-        val recommendation = when {
-            habits.isNotEmpty() -> {
-                val top = habits.first()
-                val monthlySavingsRupees = ((top.avgAmountPaise * top.frequencyPerWeek * 4f) / 2f / 100f).toLong()
-                "Cut '${top.label}' (${top.timeBucket.lowercase()}) in half to save ~₹$monthlySavingsRupees/month."
-            }
-            topCategories.isNotEmpty() -> {
-                val top = topCategories.first()
-                val cutRupees = (top.totalPaise / 5L) / 100L
-                "Trimming ${top.category.replace("_", " ")} by 20% saves ~₹$cutRupees this month."
-            }
-            else -> "Log a few days of UPI spends to unlock habit leaks and savings tips."
-        }
+        val recommendation = topCategories.firstOrNull()?.let { top ->
+            val sharePct = if (total30DaysPaise > 0L) (top.totalPaise * 100L / total30DaysPaise).toInt() else 0
+            val possibleCut = top.totalPaise / 10L
+            "${top.category.replace("_", " ")} is your largest category at ${formatRupees(top.totalPaise)} ($sharePct% of 30-day spending). A 10% reduction would save ${formatRupees(possibleCut)} over this period."
+        } ?: "No eligible spending in the last 30 days. New debit transactions will appear here."
 
         val extraSuggestions = buildList {
             val overLimitDays = dailyBars.count { it.totalPaise > dailyLimitPaise }
             if (overLimitDays > 0) {
                 add("You exceeded your ₹${dailyLimitPaise / 100L} daily limit on $overLimitDays of the last 7 days.")
             }
-            val lateNightCount = active.count { it.timeBucket == "LATE_NIGHT" }
-            if (lateNightCount >= 2) {
-                add("$lateNightCount late-night spends detected. Late-night orders tend to be impulse buys.")
+            val lateNightRows = active.filter { it.timeBucket == "LATE_NIGHT" }
+            if (lateNightRows.isNotEmpty()) {
+                add("${formatRupees(lateNightRows.sumOf { it.amountPaise })} across ${lateNightRows.size} transactions were recorded from 9 PM to 5 AM. This describes timing only.")
             }
             if (topCategories.size >= 2) {
                 val second = topCategories[1]
@@ -154,10 +192,45 @@ object InsightsCalculator {
             }
         }
 
+        val bucketMeta = listOf(
+            Triple("MORNING", "Morning", "5 AM – 12 PM"),
+            Triple("AFTERNOON", "Afternoon", "12 PM – 5 PM"),
+            Triple("EVENING", "Evening", "5 PM – 9 PM"),
+            Triple("LATE_NIGHT", "Late Night", "9 PM – 5 AM")
+        )
+        val timeBuckets = bucketMeta.map { (key, label, range) ->
+            val rows = active.filter { it.timeBucket == key }
+            TimeBucketSpend(
+                bucket = key,
+                displayLabel = label,
+                timeRange = range,
+                totalPaise = rows.sumOf { it.amountPaise },
+                count = rows.size
+            )
+        }
+        val peakSpendingBucket = timeBuckets.filter { it.totalPaise > 0L }.maxByOrNull { it.totalPaise }
+        val allCategories = (active.map { it.category } + previous.map { it.category }).distinct()
+        val categoryChanges = allCategories.map { category ->
+            CategoryChange(
+                category = category,
+                currentPaise = active.filter { it.category == category }.sumOf { it.amountPaise },
+                previousPaise = previous.filter { it.category == category }.sumOf { it.amountPaise }
+            )
+        }.sortedByDescending { it.currentPaise - it.previousPaise }
+
         return InsightsSummary(
             total30DaysPaise = total30DaysPaise,
             dailyBars = dailyBars,
             topCategories = topCategories,
+            timeBuckets = timeBuckets,
+            peakSpendingBucket = peakSpendingBucket,
+            categoryChanges = categoryChanges,
+            todayTotalPaise = byDate[today]?.sumOf { it.amountPaise } ?: 0L,
+            last7DaysPaise = dailyBars.sumOf { it.totalPaise },
+            previous7DaysPaise = (7L..13L).sumOf { daysAgo ->
+                byDate[today.minusDays(daysAgo)]?.sumOf { it.amountPaise } ?: 0L
+            },
+            previous30DaysPaise = previous30DaysPaise,
             habits = habits,
             recommendation = recommendation,
             extraSuggestions = extraSuggestions
@@ -165,6 +238,74 @@ object InsightsCalculator {
     }
 }
 
+fun formatRupees(paise: Long): String = NumberFormat.getCurrencyInstance(Locale("en", "IN")).format(paise / 100.0)
+
+object InsightsAssistant {
+    val QUICK_QUESTIONS = listOf(
+        "Where am I spending the most?",
+        "Where can I reduce spending?",
+        "Which day do I spend the most?",
+        "What time do I spend the most?",
+        "Which category increased?",
+        "Am I on track for my budget?",
+        "What is my biggest habit?"
+    )
+
+    fun answer(question: String, summary: InsightsSummary, prefs: UserPrefs): String {
+        val q = question.trim().lowercase()
+        return when {
+            q.contains("category") && (q.contains("increased") || q.contains("increase") || q.contains("compared")) -> {
+                if (summary.previous30DaysPaise == 0L) "There is not enough spending in the previous 30-day period to compare categories."
+                else summary.categoryChanges.filter { it.currentPaise > it.previousPaise }
+                    .maxByOrNull { it.currentPaise - it.previousPaise }
+                    ?.let { "${it.category.replace("_", " ")} increased by ${formatRupees(it.currentPaise - it.previousPaise)}: ${formatRupees(it.previousPaise)} in the previous 30 days and ${formatRupees(it.currentPaise)} in the current 30 days." }
+                    ?: "No category increased compared with the previous 30-day period."
+            }
+            q.contains("day") || q.contains("weekday") -> {
+                val peak = summary.dailyBars.filter { it.totalPaise > 0L }.maxByOrNull { it.totalPaise }
+                peak?.let { "Your highest-spending day in the last 7 days was ${it.dayLabel}: ${formatRupees(it.totalPaise)} in eligible debit transactions." }
+                    ?: "There is no eligible spending in the last 7 days to compare."
+            }
+            q.contains("time") || q.contains("night") || q.contains("evening") -> {
+                val peak = summary.peakSpendingBucket
+                if (peak == null) {
+                    "There is no eligible spending in the last 30 days to compare by time of day."
+                } else {
+                    "Most spending was recorded in ${peak.displayLabel} (${peak.timeRange}): ${formatRupees(peak.totalPaise)} across ${peak.count} transactions. This is a time pattern, not an explanation of why you spent."
+                }
+            }
+            q.contains("where") && (q.contains("most") || q.contains("spending")) -> {
+                val top = summary.topCategories.firstOrNull()
+                top?.let { "${it.category.replace("_", " ")} is highest at ${formatRupees(it.totalPaise)} of ${formatRupees(summary.total30DaysPaise)} in the last 30 days (${it.totalPaise * 100L / summary.total30DaysPaise}%); based on ${summary.dailyBars.sumOf { bar -> if (bar.totalPaise > 0L) 1 else 0 }} days with recent data and eligible debits." }
+                    ?: "There is not enough eligible spending in the last 30 days to identify a top category."
+            }
+            q.contains("reduce") || q.contains("cut down") -> {
+                if (summary.total30DaysPaise == 0L) "There is no eligible spending in the last 30 days to base a reduction suggestion on."
+                else summary.recommendation
+            }
+            q.contains("habit") || q.contains("repeat") || q.contains("often") -> {
+                val topHabit = summary.habits.firstOrNull()
+                if (topHabit == null) {
+                    "No recurring 14-day habit detected yet (needs ≥3 distinct days at a similar merchant/category)."
+                } else {
+                    val monthlyProj = ((topHabit.avgAmountPaise * topHabit.frequencyPerWeek * 4f) / 100f).toLong()
+                    "Your strongest recurring pattern is ${topHabit.label} (${topHabit.timeBucket}): average ${formatRupees(topHabit.avgAmountPaise)} per visit, ${topHabit.distinctDaysCount} distinct days in 14 days. The approximate monthly projection is ${formatRupees(monthlyProj * 100L)}."
+                }
+            }
+            q.contains("budget") || q.contains("track") || q.contains("balance") || q.contains("limit") -> {
+                val monthlyLimit = prefs.monthlyLimitPaise.coerceAtLeast(1L)
+                val pct = ((summary.total30DaysPaise * 100L) / monthlyLimit).toInt()
+                val balNote = prefs.approxBalancePaise?.let { " Approx. balance is ~₹${it / 100L} (est.)." } ?: ""
+                "You've spent ${formatRupees(summary.total30DaysPaise)} out of your ${formatRupees(monthlyLimit)} monthly budget ($pct%).$balNote"
+            }
+            else -> {
+                "I don't understand that question yet. Ask about top spending, reducing a category, highest-spending day or time, category changes, habits, or budget."
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun InsightsScreen(
     recentTransactions: List<TransactionEntity>,
@@ -344,6 +485,125 @@ fun InsightsScreen(
                                     text = bar.dayLabel,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            var questionInput by remember { mutableStateOf("") }
+            var selectedQuestion by remember { mutableStateOf(InsightsAssistant.QUICK_QUESTIONS.first()) }
+            val answerText = remember(selectedQuestion, summary, prefs) {
+                InsightsAssistant.answer(selectedQuestion, summary, prefs)
+            }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f))
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Ask Insights",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        InsightsAssistant.QUICK_QUESTIONS.forEach { q ->
+                            FilterChip(
+                                selected = selectedQuestion == q,
+                                onClick = { selectedQuestion = q },
+                                label = { Text(q, style = MaterialTheme.typography.labelSmall) }
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = questionInput,
+                            onValueChange = { questionInput = it },
+                            placeholder = { Text("Ask about cravings, budget, habits...") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = {
+                                if (questionInput.isNotBlank()) {
+                                    selectedQuestion = questionInput.trim()
+                                    questionInput = ""
+                                }
+                            },
+                            enabled = questionInput.isNotBlank()
+                        ) {
+                            Text("Ask")
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surface
+                    ) {
+                        Text(
+                            text = answerText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Craving & Time-of-Day Heatmap", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    val peak = summary.peakSpendingBucket
+                    if (peak == null) {
+                        Text(
+                            "No time-of-day data yet.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        val maxBucketPaise = summary.timeBuckets.maxOfOrNull { it.totalPaise }?.coerceAtLeast(1L) ?: 1L
+                        summary.timeBuckets.forEach { b ->
+                            val isPeak = b.bucket == peak.bucket
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = if (isPeak) "${b.displayLabel} (${b.timeRange}) • Peak" else "${b.displayLabel} (${b.timeRange})",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = if (isPeak) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (isPeak) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "₹${b.totalPaise / 100L} (${b.count})",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                                LinearProgressIndicator(
+                                    progress = { (b.totalPaise.toFloat() / maxBucketPaise.toFloat()).coerceIn(0f, 1f) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(RoundedCornerShape(50)),
+                                    color = if (isPeak) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                                 )
                             }
                         }

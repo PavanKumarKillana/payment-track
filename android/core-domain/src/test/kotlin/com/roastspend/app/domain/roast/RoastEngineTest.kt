@@ -19,7 +19,7 @@ class RoastEngineTest {
     )
 
     @Test
-    fun `CHILL_SAVE never uses frustrated audio even in FRUSTRATED mode`() {
+    fun `CHILL_SAVE never uses normal chill_save clips and uses frustrated audio in FRUSTRATED mode`() {
         val res = RoastEngine.evaluate(
             todaySpentPaise = 25000L,
             dailyLimitPaise = 50000L,
@@ -29,7 +29,17 @@ class RoastEngineTest {
             priorConsecutiveWarnings = 5
         )
         assertEquals(RoastTrigger.CHILL_SAVE, res.trigger)
-        assertEquals("roast_te_normal_chill_save_01", res.audioClipName)
+        assertTrue(res.audioClipName.startsWith("roast_te_frustrated_"))
+
+        val normalRes = RoastEngine.evaluate(
+            todaySpentPaise = 25000L,
+            dailyLimitPaise = 50000L,
+            detectedHabit = null,
+            variantIndex = 1,
+            voiceMode = VoiceMode.NORMAL,
+            priorConsecutiveWarnings = 0
+        )
+        assertEquals("roast_te_normal_watch_out_01", normalRes.audioClipName)
     }
 
     @Test

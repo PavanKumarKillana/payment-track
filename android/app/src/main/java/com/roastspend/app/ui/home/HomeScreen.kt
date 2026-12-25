@@ -255,12 +255,15 @@ fun HomeScreen(
                             shape = RoundedCornerShape(50),
                             enabled = activeRoast != null,
                             onClick = {
+                                val safeClipName = activeRoast?.audioClipName
+                                    ?.takeIf { it.isNotBlank() && !it.startsWith("roast_te_normal_chill_save_") }
+                                    ?: "roast_te_frustrated_01"
                                 val roast = RoastResult(
                                     trigger = activeRoast?.triggerType?.let {
                                         runCatching { RoastTrigger.valueOf(it) }.getOrNull()
                                     } ?: RoastTrigger.CHILL_SAVE,
                                     message = pulse.roastLine,
-                                    audioClipName = activeRoast?.audioClipName ?: "roast_te_normal_chill_save_01"
+                                    audioClipName = safeClipName
                                 )
                                 scope.launch {
                                     when (val res = voiceProvider.playRoast(roast, prefs, bypassCooldown = true)) {
@@ -369,16 +372,16 @@ fun HomeScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(tx.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Text(
-                                "${tx.category.replace("_", " ")} • ${tx.timeBucket} • Tap to edit",
+                                "${tx.transactionType} • ${tx.category.replace("_", " ")} • ${tx.timeBucket} • Tap to edit",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Text(
-                            text = "₹${tx.amountPaise / 100L}",
+                            text = if (tx.transactionType == "CREDIT") "+₹${tx.amountPaise / 100L}" else "−₹${tx.amountPaise / 100L}",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = if (tx.transactionType == "CREDIT") MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
                         )
                     }
                 }

@@ -165,7 +165,7 @@ class RoastFlowTest {
         repo.recordManualSpend(1000L, "Water", "OTHER", TransactionSource.QUICK_ADD, baseMs + 2000L)
         val log3 = db.roastLogDao().observeLatest().first()!!
         assertEquals("CHILL_SAVE", log3.triggerType)
-        assertTrue(log3.audioClipName!!.startsWith("roast_te_normal_chill_save_"))
+        assertTrue(log3.audioClipName!!.startsWith("roast_te_frustrated_"))
 
         // Next warning after CHILL_SAVE reset: +₹200 = ₹295 / ₹500 (59% -> WATCH_OUT) -> normal watch_out again!
         repo.recordManualSpend(20_000L, "Lunch", "FOOD", TransactionSource.QUICK_ADD, baseMs + 3000L)
@@ -284,5 +284,35 @@ class RoastFlowTest {
         )!!
         repo.ingestNotification(p3)
         assertEquals(2, shownBanners.size)
+    }
+
+    @Test
+    fun `voice provider never plays normal chill_save clips and remaps to frustrated`() = runBlocking {
+        val provider = LocalMp3RoastVoiceProvider(
+            context = context,
+            currentHourProvider = { 14 },
+            rawResIdResolver = { 123 },
+            mediaStarter = { true }
+        )
+        val p = basePrefs()
+        val out1 = provider.playRoast(
+            RoastResult(RoastTrigger.CHILL_SAVE, "msg", "roast_te_normal_chill_save_01"),
+            p,
+            bypassCooldown = true
+        )
+        val out2 = provider.playRoast(
+            RoastResult(RoastTrigger.CHILL_SAVE, "msg", "roast_te_normal_chill_save_02"),
+            p,
+            bypassCooldown = true
+        )
+        val outWatch = provider.playRoast(
+            RoastResult(RoastTrigger.WATCH_OUT, "msg", "roast_te_normal_watch_out_01"),
+            p,
+            bypassCooldown = true
+        )
+
+        assertEquals(VoicePlaybackOutcome.Played("roast_te_frustrated_01"), out1)
+        assertEquals(VoicePlaybackOutcome.Played("roast_te_frustrated_01"), out2)
+        assertEquals(VoicePlaybackOutcome.Played("roast_te_normal_watch_out_01"), outWatch)
     }
 }

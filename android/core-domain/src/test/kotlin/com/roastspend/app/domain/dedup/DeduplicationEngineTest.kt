@@ -1,6 +1,7 @@
 package com.roastspend.app.domain.dedup
 
 import com.roastspend.app.domain.parser.TransactionSource
+import com.roastspend.app.domain.parser.TransactionType
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
@@ -113,6 +114,38 @@ class DeduplicationEngineTest {
     }
 
     @Test
+    fun `same amount and time but opposite transaction directions never merge`() = runBlocking {
+        val store = InMemoryTransactionStore()
+        val engine = DeduplicationEngine(store)
+        val time = 1_734_528_000_000L
+
+        val debit = engine.ingest(tx(5000L, TransactionSource.NOTIFICATION, null, time))
+        val credit = engine.ingest(tx(5000L, TransactionSource.NOTIFICATION, null, time + 2_000L, TransactionType.CREDIT))
+
+        assertTrue(debit is DedupResult.Inserted)
+        assertTrue(credit is DedupResult.Inserted)
+        assertEquals(2, store.rows.size)
+    }
+
+    @Test
+    fun `same credit received through notification and SMS merges by UTR`() = runBlocking {
+        val store = InMemoryTransactionStore()
+        val engine = DeduplicationEngine(store)
+        val time = 1_734_528_000_000L
+
+        val notification = engine.ingest(
+            tx(120_000L, TransactionSource.NOTIFICATION, "123456789012", time, TransactionType.CREDIT)
+        )
+        val sms = engine.ingest(
+            tx(120_000L, TransactionSource.NOTIFICATION, "123456789012", time + 5_000L, TransactionType.CREDIT)
+        )
+
+        assertTrue(notification is DedupResult.Inserted)
+        assertTrue(sms is DedupResult.Merged)
+        assertEquals(1, store.rows.size)
+    }
+
+    @Test
     fun `concurrent ingestion serializes cleanly without duplicate inserts`() = runBlocking {
         val store = InMemoryTransactionStore()
         val engine = DeduplicationEngine(store)
@@ -140,7 +173,8 @@ class DeduplicationEngineTest {
         amount: Long,
         source: TransactionSource,
         utr: String?,
-        spentAtMs: Long
+        spentAtMs: Long,
+        transactionType: TransactionType = TransactionType.DEBIT
     ) = TransactionRecord(
         userId = "install-uuid-1",
         amountPaise = amount,
@@ -148,6 +182,7 @@ class DeduplicationEngineTest {
         label = "Tea",
         category = "TEA_SNACKS",
         source = source,
+        transactionType = transactionType,
         utr = utr,
         spentAtMs = spentAtMs
     )

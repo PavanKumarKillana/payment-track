@@ -120,21 +120,20 @@ object RoastEngine {
             priorConsecutiveWarnings.coerceAtLeast(0) + 1
         }
 
-        val isRepeatedSmallSpend = trigger == RoastTrigger.CHILL_SAVE && variantIndex >= 2
         val useFrustratedBank = voiceMode == VoiceMode.FRUSTRATED && (
-            trigger == RoastTrigger.OVERSPEND ||
+            trigger == RoastTrigger.CHILL_SAVE ||
+                trigger == RoastTrigger.OVERSPEND ||
                 trigger == RoastTrigger.HABIT_REPEAT ||
                 isBigSingleSpend ||
                 totalWarningsIncludingCurrent >= 2 ||
                 isSameDayRepeat ||
-                todayTxCount >= 6 ||
-                (isRepeatedSmallSpend && latestTxAmountPaise >= 5_000L)
+                todayTxCount >= 6
             )
 
-        val clipName = if (useFrustratedBank) {
-            pickFrustratedClip(variantIndex, lastFrustratedClipName)
-        } else {
-            "roast_te_normal_${trigger.clipCode}_$variant"
+        val clipName = when {
+            useFrustratedBank -> pickFrustratedClip(variantIndex, lastFrustratedClipName)
+            trigger == RoastTrigger.CHILL_SAVE -> "roast_te_normal_watch_out_$variant"
+            else -> "roast_te_normal_${trigger.clipCode}_$variant"
         }
 
         return RoastResult(

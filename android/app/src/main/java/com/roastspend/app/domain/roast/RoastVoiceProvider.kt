@@ -57,8 +57,14 @@ class LocalMp3RoastVoiceProvider(
             return VoicePlaybackOutcome.FallbackRequired("COOLDOWN")
         }
 
-        val resId = rawResIdResolver?.invoke(roast.audioClipName)
-            ?: context.resources.getIdentifier(roast.audioClipName, "raw", context.packageName)
+        val effectiveClipName = if (roast.audioClipName.startsWith("roast_te_normal_chill_save_")) {
+            "roast_te_frustrated_01"
+        } else {
+            roast.audioClipName
+        }
+
+        val resId = rawResIdResolver?.invoke(effectiveClipName)
+            ?: context.resources.getIdentifier(effectiveClipName, "raw", context.packageName)
 
         if (resId == 0) {
             return VoicePlaybackOutcome.FallbackRequired("CLIP_MISSING")
@@ -67,7 +73,7 @@ class LocalMp3RoastVoiceProvider(
         val started = mediaStarter?.invoke(resId) ?: startMediaPlayer(resId)
         return if (started) {
             lastPlayedAtMs = nowMs
-            VoicePlaybackOutcome.Played(roast.audioClipName)
+            VoicePlaybackOutcome.Played(effectiveClipName)
         } else {
             VoicePlaybackOutcome.FallbackRequired("PLAYBACK_ERROR")
         }

@@ -23,7 +23,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT COALESCE(SUM(amountPaise), 0) FROM transactions
-        WHERE deleted = 0 AND transactionStatus = 'NORMAL' AND spentAtMs >= :startOfDayMs
+        WHERE deleted = 0 AND transactionStatus = 'NORMAL' AND transactionType = 'DEBIT' AND spentAtMs >= :startOfDayMs
         """
     )
     fun observeTodaySpentPaise(startOfDayMs: Long): Flow<Long>
@@ -31,7 +31,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT COALESCE(SUM(amountPaise), 0) FROM transactions
-        WHERE deleted = 0 AND transactionStatus = 'NORMAL' AND spentAtMs >= :startOfDayMs
+        WHERE deleted = 0 AND transactionStatus = 'NORMAL' AND transactionType = 'DEBIT' AND spentAtMs >= :startOfDayMs
         """
     )
     suspend fun getTodaySpentPaiseOnce(startOfDayMs: Long): Long
@@ -39,7 +39,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT * FROM transactions
-        WHERE deleted = 0 AND transactionStatus = 'NORMAL'
+        WHERE deleted = 0 AND transactionStatus = 'NORMAL' AND transactionType = 'DEBIT'
           AND spentAtMs BETWEEN :sinceMs AND :untilMs
         ORDER BY spentAtMs ASC
         """
@@ -66,7 +66,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT * FROM transactions
-        WHERE syncedAtMs IS NULL OR updatedAtMs > syncedAtMs
+        WHERE transactionType = 'DEBIT' AND (syncedAtMs IS NULL OR updatedAtMs > syncedAtMs)
         ORDER BY updatedAtMs ASC
         LIMIT :limit
         """
@@ -94,7 +94,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT * FROM transactions
-        WHERE deleted = 0 AND transactionStatus = 'NORMAL'
+        WHERE deleted = 0 AND transactionStatus = 'NORMAL' AND transactionType = 'DEBIT'
           AND spentAtMs >= :sinceMs
         ORDER BY spentAtMs DESC
         """
