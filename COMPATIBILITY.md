@@ -25,15 +25,9 @@ This matrix records evidence, not compatibility promises. A parser fixture prove
 | Google Messages / Samsung Messages / Vivo Messages / Xiaomi Messages | SMS_RECEIVED | No display-app-specific parser is used; core SMS text fixtures are covered | SMS path unit coverage only | No | No | Message-app independence follows the Android broadcast design but still needs device testing |
 | Motorola / Pixel / OnePlus / Oppo / Realme / other OEMs | Standard Android services | No OEM-specific code or per-device tests | No per-OEM evidence | No | No | Notification access and background restrictions vary by OS build/settings |
 
-## GitHub APK and Play Protect
-
-The release APK is distributed from the public GitHub Releases page. Some users may see a Google Play Protect warning when installing an APK from GitHub. The exact detection reason for PaisaPulse is unknown; do not describe the warning as definitely a false positive or definitely permission-caused, and do not tell users to disable Play Protect.
-
-A byte-level comparison of the published v1.0.4 and v1.0.5 APKs found the same package ID, signer, permission set, and APK entry set. No functional DEX change was identified: DEX differences were version/code literals and integrity header values. The generated baseline profile also differed. This comparison cannot reveal Google's server-side/device-side verdict. See [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md) and the user-facing notice in [`docs/PUBLIC_README.md`](docs/PUBLIC_README.md).
-
 ## Verification ledger
 
-- **Unit-tested:** On 2026-12-21 UTC, `:core-domain:test` passed **48 tests, 0 failures** and `:app:testDebugUnitTest` passed **32 tests, 0 failures**. These are wording, parser, app-flow, update, and migration tests; they do not establish real provider/device compatibility.
+- **Unit-tested:** On 2026-12-20 UTC, `:core-domain:test` passed **47 tests, 0 failures** and `:app:testDebugUnitTest` passed **29 tests, 0 failures**. These are wording, parser, app-flow, and migration tests; they do not establish real provider/device compatibility.
 - **Emulator-tested:** None recorded.
 - **Real-device-tested:** None recorded.
 - **Not yet verified:** All app/provider + Android version + OEM combinations not explicitly represented above.
