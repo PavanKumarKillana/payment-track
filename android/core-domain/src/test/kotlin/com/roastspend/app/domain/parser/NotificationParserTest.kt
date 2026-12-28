@@ -276,15 +276,35 @@ class NotificationParserTest {
     fun `credit notifications are never misclassified as debits`() {
         val creditCases = listOf(
             "Ramesh sent you ₹500",
+            "Ramesh sent ₹500 to you",
+            "Ramesh paid ₹500 to you",
+            "John paid ₹250 to you",
+            "₹500 received from Ramesh",
+            "Money received ₹500",
+            "Money received: Rs 500",
+            "Your A/c XX1234 is credited for Rs 500",
             "Payment of Rs.500 received via PhonePe",
             "Dear Customer, A/c X1234 is credited by Rs.500.00",
             "Rs 500.00 credited in your A/C XX1234"
         )
         creditCases.forEach { msg ->
-            assertNull("Debit parser must reject credit: $msg", NotificationParser.parse("com.phonepe.app", null, msg, null, 1000L))
-            assertNotNull("Credit parser must accept credit: $msg", NotificationParser.parseCredit("com.phonepe.app", null, msg, null, 1000L))
-            assertNull("SMS debit parser must reject credit: $msg", NotificationParser.parseSmsDebit("VM-HDFCBK", msg, 1000L))
-            assertNotNull("SMS credit parser must accept credit: $msg", NotificationParser.parseSmsCredit("VM-HDFCBK", msg, 1000L))
+            assertNull("Debit notification parser must reject credit: $msg", UpiNotificationAdapter.parseDebit("com.phonepe.app", null, msg, null, 1000L))
+            assertNotNull("Credit notification parser must accept credit: $msg", UpiNotificationAdapter.parseCredit("com.phonepe.app", null, msg, null, 1000L))
+            assertNull("SMS debit parser must reject credit: $msg", BankSmsAdapter.parseDebit("VM-HDFCBK", msg, 1000L))
+            assertNotNull("SMS credit parser must accept credit: $msg", BankSmsAdapter.parseCredit("VM-HDFCBK", msg, 1000L))
+        }
+
+        // Ambiguous messages must be rejected by both debit and credit parsers
+        val ambiguousCases = listOf(
+            "₹500",
+            "Paid Rs 100",
+            "Alert for ₹500"
+        )
+        ambiguousCases.forEach { msg ->
+            assertNull("Debit parser must reject ambiguous: $msg", UpiNotificationAdapter.parseDebit("com.phonepe.app", null, msg, null, 1000L))
+            assertNull("Credit parser must reject ambiguous: $msg", UpiNotificationAdapter.parseCredit("com.phonepe.app", null, msg, null, 1000L))
+            assertNull("SMS debit parser must reject ambiguous: $msg", BankSmsAdapter.parseDebit("VM-HDFCBK", msg, 1000L))
+            assertNull("SMS credit parser must reject ambiguous: $msg", BankSmsAdapter.parseCredit("VM-HDFCBK", msg, 1000L))
         }
 
         // ICICI debit with "; Uber India credited." must still be DEBIT, not credit

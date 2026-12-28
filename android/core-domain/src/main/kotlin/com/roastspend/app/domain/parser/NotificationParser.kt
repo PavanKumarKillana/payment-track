@@ -27,7 +27,7 @@ data class ParsedTransaction(
     val spentAtMs: Long,
     val source: TransactionSource = TransactionSource.NOTIFICATION,
     val transactionStatus: TransactionStatus = TransactionStatus.NORMAL,
-    val transactionType: TransactionType = TransactionType.UNKNOWN
+    val transactionType: TransactionType = TransactionType.DEBIT
 )
 
 object NotificationParser {
@@ -45,7 +45,7 @@ object NotificationParser {
     )
 
     private val HARD_REJECT_REGEX = Regex(
-        """(?i)\b(?:credited\s+(?:to|in|into|with|by)|has\s+been\s+credited|is\s+credited|received\s+(?:from|in|rs\.?|inr|₹|[0-9])|payment\s+(?:of\s+(?:rs\.?|inr|₹)?\s*[0-9.,]+\s+)?received|sent\s+you|paid\s+you|transferred\s+to\s+(?:your|a/c|acct|account)|added\s+to\s+(?:your|a/c|acct|account)|otp|one\s+time\s+password|verification\s+code|requesting|collect\s+request|mandate|failed|declined|unsuccessful)\b"""
+        """(?i)\b(?:credited\s+(?:for|to|in|into|with|by)|has\s+been\s+credited|is\s+credited|(?:a/c|acct|account)\s*(?:no\.?\s*)?[x*0-9]*\s*(?:is\s+|has\s+been\s+)?credited|received\s+(?:from|in|a\s+payment|money|rs\.?|inr|₹|[0-9])|(?:rs\.?|inr|₹)\s*[0-9][0-9,]*(?:\.[0-9]{1,2})?\s+(?:is\s+)?received|payment\s+(?:of\s+(?:rs\.?|inr|₹)?\s*[0-9.,]+\s+)?received|money\s+received|(?:sent|paid|transferred)\s+(?:(?:rs\.?|inr|₹)\s*)?[0-9][0-9,]*(?:\.[0-9]{1,2})?\s+to\s+you|sent\s+you|paid\s+you|transferred\s+to\s+(?:your|a/c|acct|account)|added\s+to\s+(?:your|a/c|acct|account)|otp|one\s+time\s+password|verification\s+code|requesting|collect\s+request|mandate|failed|declined|unsuccessful)\b"""
     )
 
     private val PROMO_REJECT_REGEX = Regex(
@@ -160,11 +160,11 @@ object NotificationParser {
     }
 
     private val CREDIT_SIGNAL_REGEX = Regex(
-        """(?i)\b(?:credited\s+(?:to|in|into|with|by)|has\s+been\s+credited|is\s+credited|credited\s+(?:rs\.?|inr|₹)|deposited\s+(?:in|into|to)|received\s+(?:from|in|rs\.?|inr|₹|[0-9])|payment\s+(?:of\s+(?:rs\.?|inr|₹)?\s*[0-9.,]+\s+)?received|sent\s+you|paid\s+you|transferred\s+to\s+(?:your|a/c|acct|account)|added\s+to\s+(?:your|a/c|acct|account))\b"""
+        """(?i)\b(?:credited\s+(?:for|to|in|into|with|by)|has\s+been\s+credited|is\s+credited|credited\s+(?:rs\.?|inr|₹)|deposited\s+(?:in|into|to)|received\s+(?:from|in|a\s+payment|money|rs\.?|inr|₹|[0-9])|(?:rs\.?|inr|₹)\s*[0-9][0-9,]*(?:\.[0-9]{1,2})?\s+(?:is\s+)?received|payment\s+(?:of\s+(?:rs\.?|inr|₹)?\s*[0-9.,]+\s+)?received|money\s+received|(?:sent|paid|transferred)\s+(?:(?:rs\.?|inr|₹)\s*)?[0-9][0-9,]*(?:\.[0-9]{1,2})?\s+to\s+you|sent\s+you|paid\s+you|transferred\s+to\s+(?:your|a/c|acct|account)|added\s+to\s+(?:your|a/c|acct|account))\b"""
     )
 
     private val DIRECT_CREDIT_REGEX = Regex(
-        """(?i)\b(?:credited|deposited|sent\s+you|paid\s+you)\b"""
+        """(?i)\b(?:credited|deposited|sent\s+you|paid\s+you|money\s+received|(?:sent|paid|transferred)\s+(?:(?:rs\.?|inr|₹)\s*)?[0-9][0-9,]*(?:\.[0-9]{1,2})?\s+to\s+you|received\s+(?:from|a\s+payment|money|rs\.?|inr|₹|[0-9])|(?:rs\.?|inr|₹)\s*[0-9][0-9,]*(?:\.[0-9]{1,2})?\s+(?:is\s+)?received)\b"""
     )
 
     fun parseCredit(

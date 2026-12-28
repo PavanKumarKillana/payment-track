@@ -160,9 +160,6 @@ class MainActivity : ComponentActivity() {
                             .toInstant()
                             .toEpochMilli()
                     }
-                    val thirtyDaysAgoMs = remember(startOfDayMs) {
-                        startOfDayMs - 30L * 24L * 60L * 60L * 1000L
-                    }
 
                     val todaySpentPaise by container.database
                         .transactionDao()
@@ -174,7 +171,7 @@ class MainActivity : ComponentActivity() {
                         .collectAsState(initial = emptyList())
                     val recentTransactions by container.database
                         .transactionDao()
-                        .observeNormalTransactionsSince(thirtyDaysAgoMs)
+                        .observeNormalTransactionsSince(0L)
                         .collectAsState(initial = emptyList())
                     val latestRoast by container.database
                         .roastLogDao()
@@ -216,6 +213,7 @@ class MainActivity : ComponentActivity() {
                                 0 -> HomeScreen(
                                     todaySpentPaise = todaySpentPaise,
                                     todayTransactions = todayTransactions,
+                                    recentTransactions = recentTransactions,
                                     latestRoast = latestRoast,
                                     prefs = prefs,
                                     voiceProvider = container.roastVoiceProvider,

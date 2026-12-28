@@ -1,9 +1,9 @@
 {
-  "versionCode": 5,
-  "versionName": "1.0.5",
+  "versionCode": 7,
+  "versionName": "1.0.7",
   "minSupportedVersionCode": 1,
-  "apkUrl": "https://github.com/PavanKumarKillana/PaisaPulse/releases/download/v1.0.5/app-release.apk",
-  "sha256": "413b3a244ce8ad319854986050970f9265240dffc122e6e403e14dd02c8c5435",
+  "apkUrl": "https://github.com/PavanKumarKillana/PaisaPulse/releases/download/v1.0.7/app-release.apk",
+  "sha256": "a892d814e8a0174de8c321257c8fd089923f9acff7cf7e8e5da56c56d47aa0e4",
   "fileSizeBytes": 5519868,
-  "releaseNotes": "- Corrected the Android update version to 1.0.5 (versionCode 5) so installed v1.0.4 builds can detect the update.\n- Preserves the redesigned Spending analytics, Daily and Timing views, Where Can I Save, Ask PaisaPulse answers, and navigation improvements."
+  "releaseNotes": "- Restored four-button Home, Spending, Ask, and Settings navigation with Daily, Timing, and Where Can I Save analytics\n- Added historical normal credits and debits to Home transaction history while keeping spending analytics debit-only\n- Preserved incoming payment detection and excluded chill_save audio clips"
 }

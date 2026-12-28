@@ -16,7 +16,7 @@ data class TransactionRecord(
     val category: String,
     val source: TransactionSource,
     val transactionStatus: TransactionStatus = TransactionStatus.NORMAL,
-    val transactionType: TransactionType = TransactionType.UNKNOWN,
+    val transactionType: TransactionType = TransactionType.DEBIT,
     val utr: String? = null,
     val spentAtMs: Long,
     val updatedAtMs: Long = spentAtMs,

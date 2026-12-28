@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TransactionDao {
-    @Query("SELECT * FROM transactions WHERE deleted = 0 AND transactionStatus = 'NORMAL' AND transactionType = 'DEBIT' AND spentAtMs >= :startMs AND spentAtMs < :endMs ORDER BY spentAtMs DESC")
+    @Query("SELECT * FROM transactions WHERE deleted = 0 AND transactionStatus = 'NORMAL' AND transactionType = 'DEBIT' AND amountPaise > 0 AND spentAtMs >= :startMs AND spentAtMs < :endMs ORDER BY spentAtMs DESC")
     suspend fun getDebitTransactionsBetween(startMs: Long, endMs: Long): List<TransactionEntity>
 
     @Query(
@@ -26,7 +26,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT COALESCE(SUM(amountPaise), 0) FROM transactions
-        WHERE deleted = 0 AND transactionStatus = 'NORMAL' AND transactionType = 'DEBIT' AND spentAtMs >= :startOfDayMs
+        WHERE deleted = 0 AND transactionStatus = 'NORMAL' AND transactionType = 'DEBIT' AND amountPaise > 0 AND spentAtMs >= :startOfDayMs
         """
     )
     fun observeTodaySpentPaise(startOfDayMs: Long): Flow<Long>
@@ -34,7 +34,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT COALESCE(SUM(amountPaise), 0) FROM transactions
-        WHERE deleted = 0 AND transactionStatus = 'NORMAL' AND transactionType = 'DEBIT' AND spentAtMs >= :startOfDayMs
+        WHERE deleted = 0 AND transactionStatus = 'NORMAL' AND transactionType = 'DEBIT' AND amountPaise > 0 AND spentAtMs >= :startOfDayMs
         """
     )
     suspend fun getTodaySpentPaiseOnce(startOfDayMs: Long): Long
@@ -42,7 +42,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT * FROM transactions
-        WHERE deleted = 0 AND transactionStatus = 'NORMAL' AND transactionType = 'DEBIT'
+        WHERE deleted = 0 AND transactionStatus = 'NORMAL' AND transactionType = 'DEBIT' AND amountPaise > 0
           AND spentAtMs BETWEEN :sinceMs AND :untilMs
         ORDER BY spentAtMs ASC
         """
@@ -97,7 +97,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT * FROM transactions
-        WHERE deleted = 0 AND transactionStatus = 'NORMAL' AND transactionType = 'DEBIT'
+        WHERE deleted = 0 AND transactionStatus = 'NORMAL' AND amountPaise > 0
           AND spentAtMs >= :sinceMs
         ORDER BY spentAtMs DESC
         """

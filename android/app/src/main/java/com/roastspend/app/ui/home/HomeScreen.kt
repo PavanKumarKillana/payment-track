@@ -64,6 +64,7 @@ import kotlinx.coroutines.launch
 fun HomeScreen(
     todaySpentPaise: Long,
     todayTransactions: List<TransactionEntity>,
+    recentTransactions: List<TransactionEntity>,
     latestRoast: RoastLogEntity?,
     prefs: UserPrefs,
     voiceProvider: RoastVoiceProvider,
@@ -75,6 +76,8 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     var editingTx by remember { mutableStateOf<TransactionEntity?>(null) }
     var replayStatus by remember(latestRoast?.id) { mutableStateOf<String?>(null) }
+    var showTransactionHistory by remember { mutableStateOf(false) }
+    val visibleTransactions = if (showTransactionHistory) recentTransactions else todayTransactions
 
     val activeRoast = if (todayTransactions.isNotEmpty()) latestRoast else null
     val pulse = WidgetStateCalculator.compute(
@@ -255,12 +258,15 @@ fun HomeScreen(
                             shape = RoundedCornerShape(50),
                             enabled = activeRoast != null,
                             onClick = {
+                                val safeClipName = activeRoast?.audioClipName
+                                    ?.takeIf { it.isNotBlank() && !it.startsWith("roast_te_normal_chill_save_") }
+                                    ?: "roast_te_frustrated_01"
                                 val roast = RoastResult(
                                     trigger = activeRoast?.triggerType?.let {
                                         runCatching { RoastTrigger.valueOf(it) }.getOrNull()
                                     } ?: RoastTrigger.CHILL_SAVE,
                                     message = pulse.roastLine,
-                                    audioClipName = activeRoast?.audioClipName ?: "roast_te_normal_chill_save_01"
+                                    audioClipName = safeClipName
                                 )
                                 scope.launch {
                                     when (val res = voiceProvider.playRoast(roast, prefs, bypassCooldown = true)) {
@@ -318,13 +324,18 @@ fun HomeScreen(
 
         item {
             Text(
-                text = "Today's Spends (${todayTransactions.size})",
+                text = if (showTransactionHistory) "Recent Transactions (${recentTransactions.size})" else "Today's Activity (${todayTransactions.size})",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
         }
+        item {
+            TextButton(onClick = { showTransactionHistory = !showTransactionHistory }) {
+                Text(if (showTransactionHistory) "Show today's activity" else "View transaction history")
+            }
+        }
 
-        if (todayTransactions.isEmpty()) {
+        if (visibleTransactions.isEmpty()) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -342,7 +353,7 @@ fun HomeScreen(
                 }
             }
         } else {
-            items(todayTransactions, key = { it.clientTxId }) { tx ->
+            items(visibleTransactions, key = { it.clientTxId }) { tx ->
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()

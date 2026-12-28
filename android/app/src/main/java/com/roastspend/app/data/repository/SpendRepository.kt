@@ -106,23 +106,20 @@ class SpendRepository(
 
         val userPrefs = prefs.prefsFlow.first()
         val rupees = parsed.amountPaise / 100L
-        val variant = if ((System.currentTimeMillis() / 1000L) % 2L == 0L) "02" else "01"
         val creditRoast = RoastEngine.evaluate(
             todaySpentPaise = 0L,
             dailyLimitPaise = userPrefs.dailyLimitPaise,
             detectedHabit = null,
-            variantIndex = if (variant == "02") 2 else 1,
+            variantIndex = 1,
             voiceMode = com.roastspend.app.domain.roast.VoiceMode.NORMAL,
             personality = userPrefs.roastPersonality
         ).copy(
             message = "+₹$rupees credited to your account! Keep your daily budget on track.",
-            audioClipName = "roast_te_normal_chill_save_$variant"
+            audioClipName = ""
         )
 
-        val outcome = voiceProvider?.playRoast(creditRoast, userPrefs, bypassCooldown = false)
-        val voicePlayed = outcome is VoicePlaybackOutcome.Played
         if (userPrefs.roastNotificationsEnabled) {
-            bannerNotifier?.showFallbackBanner(creditRoast, silent = voicePlayed)
+            bannerNotifier?.showFallbackBanner(creditRoast, silent = true)
         }
         return result
     }
