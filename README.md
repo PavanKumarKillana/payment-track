@@ -44,6 +44,12 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the release checklist and
 
 ## Testing and compatibility
 
+## Test evidence
+
+Automated tests cover domain parsing, transaction classification, deduplication, and app-level behavior. Passing unit tests do not prove that every payment app exposes readable notification text or that every Android device handles background detection identically. See the [Android compatibility matrix](COMPATIBILITY.md) for the distinction between unit-tested, emulator-tested, and real-device-tested behavior.
+
+Before submitting a change, run the relevant Gradle test task from the `android/` directory. For database changes, include migration tests and update the exported Room schema snapshot.
+
 1. Download the signed release APK (`app-release.apk`) from the **GitHub Releases** page.
 2. Open the APK on your Android phone (Android 8.0+ / API 26+) and allow installation from your browser/files app.
 3. **Android 13+ Sideload Note (Notification Access):** If Android marks Notification access as a restricted setting, open PaisaPulse's app details, use Android's **Allow restricted settings** action if offered, then enable Notification access. Menu names and availability vary by Android version.
