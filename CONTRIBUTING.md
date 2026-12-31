@@ -4,24 +4,25 @@ Thanks for helping improve PaisaPulse. The project is an offline-first Android s
 
 ## Before opening a change
 
-Use the [development verification checklist](docs/DEVELOPMENT_CHECKLIST.md) to choose the relevant tests and record verification evidence.
+Use the [development verification checklist](docs/DEVELOPMENT_CHECKLIST.md) to choose relevant tests and record verification evidence.
 
-1. Read [the architecture guide](docs/ARCHITECTURE.md) and [security review](docs/SECURITY_REVIEW.md).
+1. Read the [architecture guide](docs/ARCHITECTURE.md), [security review](docs/SECURITY_REVIEW.md), and [transaction data lifecycle](docs/DATA_LIFECYCLE.md).
 2. Keep changes focused and explain the user-visible or maintenance benefit.
 3. Do not commit `local.properties`, signing keys, keystores, service credentials, real bank messages, or personal transaction data.
 4. Prefer pure Kotlin changes in `android/core-domain` when Android APIs are not required.
+5. For security-sensitive findings, follow [SECURITY.md](SECURITY.md) rather than opening a public issue with exploit details.
 
 ## Build and test
 
 Run commands from the `android` directory:
 
 ```bash
-./gradlew :core-domain:test
-./gradlew :app:testDebugUnitTest
-./gradlew :app:assembleDebug
+./gradlew :core-domain:test --no-daemon
+./gradlew :app:testDebugUnitTest --no-daemon
+./gradlew :app:assembleDebug --no-daemon
 ```
 
-On Windows, use `gradlew.bat` instead of `./gradlew`.
+Use JDK 21. On Windows, use `gradlew.bat` instead of `./gradlew`. See the [testing guide](docs/TESTING_GUIDE.md) for PowerShell commands and the limits of automated evidence.
 
 The app module may need local configuration for optional Supabase and Google sign-in features. Unit tests should not require production credentials.
 
@@ -41,7 +42,8 @@ Do not edit historical schema snapshots to hide a migration problem.
 - Avoid retaining raw notification or SMS bodies.
 - Do not add `READ_SMS`, Accessibility Service, or screen-capture access without a documented product and privacy review.
 - Add representative synthetic fixtures for parser behavior; never use real customer messages.
+- Review [the data lifecycle](docs/DATA_LIFECYCLE.md) whenever capture, local persistence, or cloud payloads change.
 
 ## Pull requests
 
-Describe the problem, the approach, tests run, and any manual verification still needed. Call out behavior changes and permission changes explicitly.
+Describe the problem, the approach, tests run, and any manual verification still needed. Call out behavior changes and permission changes explicitly. Use the repository pull request template and keep screenshots/logs free of personal or financial information.
