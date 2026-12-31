@@ -15,7 +15,7 @@ PaisaPulse is an offline-first personal spending tracker for Android. It records
 - **Contextual Roast Engine & Voice Personalities:** Choose between **Dramatic Telugu**, **Sarcastic Buddy**, and **Strict Coach** personalities, plus **Frustrated** (default) or **Normal** voice modes powered by 18 bundled real-voice Telugu/Tenglish clips (with silent/DND & quiet-hours banner fallbacks).
 - **Home-Screen Mood Widget (Jetpack Glance):** `4x2` and `4x1` responsive widget showing remaining daily budget, mood state (`CHILL`, `WATCH OUT`, `DANGER`, `BUSTED`), live roast line, 1-tap preset chips, and `+` Quick Add.
 - **Spending Insights & 7-Day Trend:** 30-day budget progress, 7-day daily bar chart, top 3 categories, recurring 14-day habit detection, and actionable cut-down tips.
-- **Offline-First + Optional Cloud Backup:** Works 100% offline with Room SQLite; syncs idempotently to Supabase (Anonymous Auth + optional Google account linking) with in-app + Edge Function account deletion.
+- **Offline-First + Optional Cloud Backup:** Works offline with Room SQLite; syncs idempotently to Supabase (Anonymous Auth + optional Google account linking) when configured, with in-app + Edge Function account deletion.
 - **System / Light / Dark Theme:** User-selectable appearance in Settings.
 
 ## Main features
@@ -40,15 +40,23 @@ The debug build uses package ID `com.roastspend.app.debug`; the release package 
 
 Release signing and optional Supabase/Google configuration are read from local `android/local.properties`. Keep that file, signing credentials, and keystores private and out of Git. Never paste their values into issue reports or documentation.
 
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the release checklist and [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md) for permission and network behavior. Contributors can use [`docs/DEVELOPMENT_CHECKLIST.md`](docs/DEVELOPMENT_CHECKLIST.md) to select tests and record verification evidence.
+## Project documentation
+
+- [Architecture and component boundaries](docs/ARCHITECTURE.md)
+- [Security and privacy source review](docs/SECURITY_REVIEW.md)
+- [Transaction data lifecycle](docs/DATA_LIFECYCLE.md)
+- [Android testing guide](docs/TESTING_GUIDE.md)
+- [CI workflow guide](docs/CI_GUIDE.md)
+- [Compatibility evidence matrix](COMPATIBILITY.md)
+- [Development checklist](docs/DEVELOPMENT_CHECKLIST.md)
+- [Release and in-app update guide](RELEASE_GUIDE.md)
+- [Security vulnerability reporting](SECURITY.md)
 
 ## Testing and compatibility
 
-## Test evidence
+Automated tests cover domain parsing, transaction classification, deduplication, and app-level behavior. Passing unit tests do not prove that every payment app exposes readable notification text or that every Android device handles background detection identically. Before submitting a change, run the relevant Gradle test task from the `android/` directory. For database changes, include migration tests and update the exported Room schema snapshot.
 
-Automated tests cover domain parsing, transaction classification, deduplication, and app-level behavior. Passing unit tests do not prove that every payment app exposes readable notification text or that every Android device handles background detection identically. See the [Android compatibility matrix](COMPATIBILITY.md) for the distinction between unit-tested, emulator-tested, and real-device-tested behavior.
-
-Before submitting a change, run the relevant Gradle test task from the `android/` directory. For database changes, include migration tests and update the exported Room schema snapshot.
+## Installation
 
 1. Download the signed release APK (`app-release.apk`) from the **GitHub Releases** page.
 2. Open the APK on your Android phone (Android 8.0+ / API 26+) and allow installation from your browser/files app.
@@ -59,11 +67,9 @@ Before submitting a change, run the relevant Gradle test task from the `android/
 
 - **Notification Access (`BIND_NOTIFICATION_LISTENER_SERVICE`):** Inspects notification text locally and saves only messages with recognized transaction evidence. An app may hide notification content.
 - **Notifications (`POST_NOTIFICATIONS`, Android 13+):** Displays heads-up spend alerts and fallback banners when voice is muted or during quiet hours.
-- **Internet (`INTERNET`):** Used only for optional Supabase cloud backup and Google account linking.
-- **Zero Restricted Permissions:** PaisaPulse does **not** use `READ_SMS`, `AccessibilityService`, `MediaProjection`, screenshots, ads, or analytics SDKs.
-- **Data Minimization:** Raw notification text, phone numbers, account numbers, and UTRs are **never** uploaded to the cloud. VPA phone numbers are masked locally (`******1234@upi`).
-
----
+- **Internet (`INTERNET`):** Used for GitHub release/update checks and downloads, and for optional configured Supabase cloud backup and Google account linking.
+- **Permission minimization:** PaisaPulse does **not** use `READ_SMS`, `AccessibilityService`, `MediaProjection`, screenshots, ads, or an app analytics SDK.
+- **Data minimization:** Raw notification text and SMS bodies, `merchantRaw`, and UTR are not included in the documented cloud transaction payload. Transaction labels may still contain merchant or user-entered text.
 
 ## Known Limitations
 
@@ -71,4 +77,4 @@ Before submitting a change, run the relevant Gradle test task from the `android/
 - **Background restrictions:** Android and some device configurations can restrict background work. Check Notification access and SMS permission first; if detection stops, review Android's Battery/Background activity setting for PaisaPulse and run the in-app detection test again.
 - **Compatibility status:** See [Android compatibility matrix](COMPATIBILITY.md). Unit-tested wording is not the same as emulator or real-device verification.
 - **Voice Language:** V1 bundled voice clips are in Telugu/Tenglish.
-- **Feedback & Issues:** Report reproducible bugs or request improvements through [GitHub Issues](https://github.com/PavanKumarKillana/payment-track/issues). Include your Android version, device model, app version, and steps to reproduce; do not include private payment messages, phone numbers, account details, or UTRs.
+- **Feedback & Issues:** Report reproducible bugs or request improvements through [GitHub Issues](https://github.com/PavanKumarKillana/payment-track/issues). Include your Android version, device model, app version, and steps to reproduce; do not include private payment messages, phone numbers, account details, UTRs, or credentials.
