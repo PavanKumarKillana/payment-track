@@ -1,0 +1,70 @@
+name: Bug report
+description: Report a reproducible PaisaPulse problem
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include real bank messages, phone numbers, account details, UTRs, screenshots containing financial data, or credentials. Use synthetic examples when describing transaction text.
+  - type: input
+    id: app_version
+    attributes:
+      label: PaisaPulse version
+      description: Include the version name and version code if available.
+      placeholder: "1.0.5 (105)"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: "Pixel 7, Android 15"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Notification detection
+        - Bank SMS detection
+        - Transaction classification
+        - Duplicate handling
+        - Spending insights
+        - Widget or quick add
+        - Cloud backup or account
+        - App update
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: List the actions that trigger the issue. Use synthetic transaction examples only.
+      placeholder: |
+        1. Open ...
+        2. Enable ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Checks already tried
+      description: Mention relevant settings, permissions, or tests you checked.
+    validations:
+      required: false
