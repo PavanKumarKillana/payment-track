@@ -4,6 +4,8 @@ Thanks for helping improve PaisaPulse. The project is an offline-first Android s
 
 ## Before opening a change
 
+Use the [development verification checklist](docs/DEVELOPMENT_CHECKLIST.md) to choose the relevant tests and record verification evidence.
+
 1. Read [the architecture guide](docs/ARCHITECTURE.md) and [security review](docs/SECURITY_REVIEW.md).
 2. Keep changes focused and explain the user-visible or maintenance benefit.
 3. Do not commit `local.properties`, signing keys, keystores, service credentials, real bank messages, or personal transaction data.
