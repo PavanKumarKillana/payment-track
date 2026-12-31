@@ -49,8 +49,6 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the release checklist and
 3. **Android 13+ Sideload Note (Notification Access):** If Android marks Notification access as a restricted setting, open PaisaPulse's app details, use Android's **Allow restricted settings** action if offered, then enable Notification access. Menu names and availability vary by Android version.
 4. *(Optional)* Add the **PaisaPulse** widget from your launcher's Widgets menu, and add the **Quick Add Spend** tile to your Quick Settings shade.
 
-## Feedback
-
 ## Permissions & Privacy
 
 - **Notification Access (`BIND_NOTIFICATION_LISTENER_SERVICE`):** Inspects notification text locally and saves only messages with recognized transaction evidence. An app may hide notification content.
@@ -61,10 +59,10 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the release checklist and
 
 ---
 
-## Known Limitations & Feedback
+## Known Limitations
 
 - **Hidden Notifications:** If an app or Android hides transaction details, PaisaPulse cannot infer the amount or direction. Use manual entry when details are unavailable.
 - **Background restrictions:** Android and some device configurations can restrict background work. Check Notification access and SMS permission first; if detection stops, review Android's Battery/Background activity setting for PaisaPulse and run the in-app detection test again.
 - **Compatibility status:** See [Android compatibility matrix](COMPATIBILITY.md). Unit-tested wording is not the same as emulator or real-device verification.
 - **Voice Language:** V1 bundled voice clips are in Telugu/Tenglish.
-- **Feedback & Issues:** Open an issue on [GitHub Issues](https://github.com/PavanKumarKillana/payment-track/issues).
+- **Feedback & Issues:** Report reproducible bugs or request improvements through [GitHub Issues](https://github.com/PavanKumarKillana/payment-track/issues). Include your Android version, device model, app version, and steps to reproduce; do not include private payment messages, phone numbers, account details, or UTRs.
