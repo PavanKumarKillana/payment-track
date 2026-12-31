@@ -40,7 +40,7 @@ The debug build uses package ID `com.roastspend.app.debug`; the release package 
 
 Release signing and optional Supabase/Google configuration are read from local `android/local.properties`. Keep that file, signing credentials, and keystores private and out of Git. Never paste their values into issue reports or documentation.
 
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the release checklist and [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md) for permission and network behavior.
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the release checklist and [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md) for permission and network behavior. Contributors can use [`docs/DEVELOPMENT_CHECKLIST.md`](docs/DEVELOPMENT_CHECKLIST.md) to select tests and record verification evidence.
 
 ## Testing and compatibility
 
