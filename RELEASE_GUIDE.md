@@ -5,6 +5,10 @@ The app checks `https://api.github.com/repos/PavanKumarKillana/PaisaPulse/releas
 1. `app-release.apk` (the signed release APK)
 2. `update.json` (version metadata, minimum supported `versionCode`, file size, and SHA-256 checksum)
 
+## Pre-release checks
+
+Before producing a release, confirm the intended commit is reviewed and the working tree contains no local secrets or test data. Run the unit tests and build checks described in [the testing guide](docs/TESTING_GUIDE.md). Record any manual device verification separately; a successful build is not evidence of provider/device compatibility.
+
 ## Release Checklist
 
 1. **Bump version** in `android/app/build.gradle.kts`:
